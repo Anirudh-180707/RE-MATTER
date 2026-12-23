@@ -441,3 +441,128 @@
     grid-row: 1;
   }
 }
+
+/* =========================================
+   FORECAST RISK ASSESSMENT
+========================================= */
+
+.forecast-live-assessment,
+.forecast-record-assessment {
+  grid-column: 1 / -1;
+  padding: 15px;
+  border: 1px solid var(--matter-border);
+  border-radius: var(--radius-small);
+  background: var(--matter-void);
+}
+
+.forecast-assessment-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.forecast-assessment-heading > svg {
+  color: var(--matter-green);
+}
+
+.forecast-assessment-heading > strong {
+  color: var(--matter-white);
+  font: 11px var(--font-mono);
+  letter-spacing: 0.06em;
+}
+
+.risk-level {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font: 10px var(--font-mono);
+}
+
+.risk-low {
+  color: var(--matter-green);
+  background: rgba(0, 230, 118, 0.09);
+}
+
+.risk-moderate {
+  color: #ffd166;
+  background: rgba(255, 209, 102, 0.1);
+}
+
+.risk-high {
+  color: #ffad7a;
+  background: rgba(255, 160, 100, 0.1);
+}
+
+.forecast-live-assessment > p,
+.forecast-record-assessment > p {
+  margin: 11px 0;
+  color: var(--matter-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.forecast-recommendation {
+  padding-top: 11px;
+  border-top: 1px solid var(--matter-border);
+}
+
+.forecast-recommendation strong {
+  color: var(--matter-green);
+  font-size: 11px;
+}
+
+.forecast-recommendation p {
+  margin: 5px 0 0;
+  color: var(--matter-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.forecast-record-assessment {
+  margin-top: 2px;
+}
+
+.forecast-record-assessment .forecast-assessment-heading {
+  justify-content: space-between;
+}
+
+/* Forecast risk classification guide */
+
+.forecast-risk-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid var(--matter-border);
+  border-radius: var(--radius-small);
+  background: var(--matter-void);
+}
+
+.forecast-risk-guide > strong {
+  color: var(--matter-white);
+  font: 10px var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+.forecast-risk-guide > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.forecast-risk-guide > div p {
+  margin: 3px 0 0;
+  color: var(--matter-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .forecast-live-assessment,
+  .forecast-record-assessment {
+    grid-column: 1;
+  }
+}

@@ -1,4 +1,4 @@
-import './ForecastLab.css'
+﻿import './ForecastLab.css'
 import { useMemo, useState } from 'react'
 import {
   ArrowDownRight,
@@ -31,11 +31,63 @@ const initialForm = {
   location: '',
 }
 
+function assessForecast(plannedQuantity, requiredQuantity, surplusQuantity) {
+  if (surplusQuantity === 0) {
+    return {
+      riskLevel: 'Low',
+      riskReason: 'Planned supply matches the expected requirement.',
+      recommendation:
+        'Monitor actual material consumption and update the forecast if project requirements change.',
+    }
+  }
+
+  if (surplusQuantity > 0) {
+    const percentage = (surplusQuantity / plannedQuantity) * 100
+
+    const riskLevel =
+      percentage >= 30
+        ? 'High'
+        : percentage >= 10
+          ? 'Moderate'
+          : 'Low'
+
+    return {
+      riskLevel,
+      riskReason:
+        `${percentage.toFixed(1)}% of planned material may remain unused.`,
+      recommendation:
+        riskLevel === 'High'
+          ? 'Review storage capacity and prioritise reuse or exchange opportunities.'
+          : 'Evaluate whether the remaining material can be reused in another project.',
+    }
+  }
+
+  const percentage =
+    (Math.abs(surplusQuantity) / requiredQuantity) * 100
+
+  const riskLevel =
+    percentage >= 20
+      ? 'High'
+      : percentage >= 10
+        ? 'Moderate'
+        : 'Low'
+
+  return {
+    riskLevel,
+    riskReason:
+      `Expected demand exceeds planned supply by ${percentage.toFixed(1)}%.`,
+    recommendation:
+      riskLevel === 'High'
+        ? 'Review procurement requirements and identify alternative material sources.'
+        : 'Review material requirements and consider additional procurement.',
+  }
+}
+
 function ForecastLab() {
   const forecasts = useAppStore((state) => state.forecasts)
   const addForecast = useAppStore((state) => state.addForecast)
-
   const deleteForecast = useAppStore((state) => state.deleteForecast)
+
   const [form, setForm] = useState(initialForm)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -55,6 +107,20 @@ function ForecastLab() {
 
     return planned - required
   }, [form.plannedQuantity, form.requiredQuantity, planned, required])
+
+  const liveAssessment = useMemo(() => {
+    if (
+      surplus === null ||
+      form.plannedQuantity === '' ||
+      form.requiredQuantity === '' ||
+      planned <= 0 ||
+      required < 0
+    ) {
+      return null
+    }
+
+    return assessForecast(planned, required, surplus)
+  }, [planned, required, surplus, form.plannedQuantity, form.requiredQuantity])
 
   const updateField = (event) => {
     const { name, value } = event.target
@@ -111,6 +177,12 @@ function ForecastLab() {
 
     const estimatedSurplus = plannedQuantity - requiredQuantity
 
+    const assessment = assessForecast(
+      plannedQuantity,
+      requiredQuantity,
+      estimatedSurplus,
+    )
+
     addForecast({
       materialName: form.materialName.trim(),
       category: form.category,
@@ -120,6 +192,7 @@ function ForecastLab() {
       expectedDate: form.expectedDate,
       location: form.location.trim(),
       surplusQuantity: estimatedSurplus,
+      ...assessment,
       resultType:
         estimatedSurplus > 0
           ? 'Potential Surplus'
@@ -139,6 +212,10 @@ function ForecastLab() {
 
   const shortageCount = forecasts.filter(
     (forecast) => forecast.surplusQuantity < 0,
+  ).length
+
+  const highRiskCount = forecasts.filter(
+    (forecast) => forecast.riskLevel === 'High',
   ).length
 
   return (
@@ -176,6 +253,12 @@ function ForecastLab() {
           <span className="forecast-summary-label">POTENTIAL SHORTAGE</span>
           <strong>{shortageCount}</strong>
           <span>Demand exceeds supply</span>
+        </article>
+
+        <article className="forecast-summary-card">
+          <span className="forecast-summary-label">HIGH-RISK FORECASTS</span>
+          <strong>{highRiskCount}</strong>
+          <span>Require additional review</span>
         </article>
       </section>
 
@@ -280,13 +363,15 @@ function ForecastLab() {
             </label>
 
             {surplus !== null && (
-              <div className={`forecast-preview ${
-                surplus > 0
-                  ? 'is-surplus'
-                  : surplus < 0
-                    ? 'is-shortage'
-                    : 'is-balanced'
-              }`}>
+              <div
+                className={`forecast-preview ${
+                  surplus > 0
+                    ? 'is-surplus'
+                    : surplus < 0
+                      ? 'is-shortage'
+                      : 'is-balanced'
+                }`}
+              >
                 <div>
                   <span className="forecast-preview-label">
                     LIVE ESTIMATE
@@ -311,6 +396,25 @@ function ForecastLab() {
                 ) : (
                   <CheckCircle2 size={25} />
                 )}
+              </div>
+            )}
+
+            {liveAssessment && (
+              <div className="forecast-live-assessment">
+                <div className="forecast-assessment-heading">
+                  <ClipboardList size={17} />
+                  <strong>LIVE RISK ASSESSMENT</strong>
+                  <span className={`risk-level risk-${liveAssessment.riskLevel.toLowerCase()}`}>
+                    {liveAssessment.riskLevel} Risk
+                  </span>
+                </div>
+
+                <p>{liveAssessment.riskReason}</p>
+
+                <div className="forecast-recommendation">
+                  <strong>RECOMMENDED ACTION</strong>
+                  <p>{liveAssessment.recommendation}</p>
+                </div>
               </div>
             )}
 
@@ -365,12 +469,29 @@ function ForecastLab() {
             </div>
           </div>
 
+          <div className="forecast-risk-guide">
+            <strong>RISK CLASSIFICATION</strong>
+            <div>
+              <span className="risk-level risk-low">Low</span>
+              <p>Surplus below 10%, or balanced requirements.</p>
+            </div>
+            <div>
+              <span className="risk-level risk-moderate">Moderate</span>
+              <p>Surplus 10–29.9%, or shortage 10–19.9%.</p>
+            </div>
+            <div>
+              <span className="risk-level risk-high">High</span>
+              <p>Surplus 30% or more, or shortage 20% or more.</p>
+            </div>
+          </div>
+
           <div className="forecast-disclaimer">
             <CalendarDays size={17} />
             <p>
-              This version uses a rule-based estimate from user-provided
-              quantities. It does not yet use historical project data,
-              machine learning, or a trained predictive model.
+              This version uses rule-based estimates from user-provided
+              quantities. Risk thresholds are prototype assumptions.
+              It does not yet use historical project data, machine learning,
+              or a trained predictive model.
             </p>
           </div>
         </section>
@@ -420,8 +541,7 @@ function ForecastLab() {
                 <div className="forecast-record-result">
                   <strong>
                     {forecast.surplusQuantity > 0 ? '+' : ''}
-                    {forecast.surplusQuantity.toLocaleString()}
-                    {' '}{forecast.unit}
+                    {forecast.surplusQuantity.toLocaleString()} {forecast.unit}
                   </strong>
                   <span>{forecast.resultType}</span>
                 </div>
@@ -443,6 +563,33 @@ function ForecastLab() {
                 >
                   <Trash2 size={17} />
                 </button>
+
+                <div className="forecast-record-assessment">
+                  <div className="forecast-assessment-heading">
+                    <strong>RISK ASSESSMENT</strong>
+                    {forecast.riskLevel ? (
+                      <span className={`risk-level risk-${forecast.riskLevel.toLowerCase()}`}>
+                        {forecast.riskLevel} Risk
+                      </span>
+                    ) : (
+                      <span className="risk-level risk-low">
+                        Legacy forecast
+                      </span>
+                    )}
+                  </div>
+
+                  <p>
+                    {forecast.riskReason ||
+                      'This forecast was created before risk assessment was introduced.'}
+                  </p>
+
+                  {forecast.recommendation && (
+                    <div className="forecast-recommendation">
+                      <strong>RECOMMENDED ACTION</strong>
+                      <p>{forecast.recommendation}</p>
+                    </div>
+                  )}
+                </div>
               </article>
             ))}
           </div>
