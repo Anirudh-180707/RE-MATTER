@@ -286,3 +286,38 @@
     flex-wrap: wrap;
   }
 }
+
+/* Completed transfer observatory */
+.impact-completed-panel {
+  margin-top: 20px;
+}
+
+.impact-completed-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 36px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border-color, rgba(148, 163, 184, 0.2));
+  margin-bottom: 12px;
+}
+
+.impact-completed-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.impact-completed-summary span {
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
+  opacity: 0.7;
+}
+
+.impact-completed-summary strong {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.impact-completed-indicator {
+  color: #22a06b;
+}

@@ -2,6 +2,18 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import initialMaterials from '../data/mockMaterials'
 
+const allowedTransitions = {
+  Proposed: 'Accepted',
+  Accepted: 'In Transit',
+  'In Transit': 'Completed',
+}
+
+const transitionActions = {
+  Accepted: 'Proposal accepted',
+  'In Transit': 'Transfer marked in transit',
+  Completed: 'Delivery confirmed',
+}
+
 const useAppStore = create(
   persist(
     (set) => ({
@@ -56,16 +68,98 @@ const useAppStore = create(
         })),
 
       addTransaction: (transaction) =>
+        set((state) => {
+          const now = new Date().toISOString()
+          const isProposal =
+            transaction.type === 'material_exchange_proposal'
+          const status = transaction.status || 'Proposed'
+
+          return {
+            transactions: [
+              ...state.transactions,
+              {
+                ...transaction,
+                id: `TX-${Date.now()}`,
+                createdAt: now,
+                updatedAt: now,
+                ...(isProposal
+                  ? {
+                      status,
+                      history: [
+                        {
+                          status,
+                          action: 'Proposal created',
+                          timestamp: now,
+                        },
+                      ],
+                    }
+                  : {}),
+              },
+            ],
+          }
+        }),
+
+      transitionTransaction: (id, nextStatus) => {
+        let result = {
+          success: false,
+          message: 'Transaction not found.',
+        }
+
         set((state) => ({
-          transactions: [
-            ...state.transactions,
-            {
+          transactions: state.transactions.map((transaction) => {
+            if (transaction.id !== id) {
+              return transaction
+            }
+
+            if (
+              transaction.type !== 'material_exchange_proposal' ||
+              allowedTransitions[transaction.status] !== nextStatus
+            ) {
+              result = {
+                success: false,
+                message: `Invalid transition: ${transaction.status} → ${nextStatus}.`,
+              }
+              return transaction
+            }
+
+            const now = new Date().toISOString()
+
+            // Support proposals created before lifecycle history existed.
+            const existingHistory =
+              Array.isArray(transaction.history) &&
+              transaction.history.length > 0
+                ? transaction.history
+                : [
+                    {
+                      status: transaction.status || 'Proposed',
+                      action: 'Proposal created',
+                      timestamp: transaction.createdAt || now,
+                    },
+                  ]
+
+            result = {
+              success: true,
+              message: `Transaction moved to ${nextStatus}.`,
+            }
+
+            return {
               ...transaction,
-              id: `TX-${Date.now()}`,
-              createdAt: new Date().toISOString(),
-            },
-          ],
-        })),
+              status: nextStatus,
+              updatedAt: now,
+              history: [
+                ...existingHistory,
+                {
+                  status: nextStatus,
+                  action: transitionActions[nextStatus],
+                  timestamp: now,
+                },
+              ],
+            }
+          }),
+        }))
+
+        return result
+      },
     }),
     {
       name: 'rematter-app-storage',

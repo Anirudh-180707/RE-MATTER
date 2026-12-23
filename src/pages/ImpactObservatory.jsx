@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react'
+import { useMemo } from 'react'
 import {
   Activity,
   ArrowLeftRight,
@@ -8,6 +8,7 @@ import {
   Leaf,
   PackageCheck,
   ShieldAlert,
+  Truck,
 } from 'lucide-react'
 import useAppStore from '../store/appStore'
 import './ImpactObservatory.css'
@@ -45,19 +46,35 @@ function ImpactObservatory() {
       (transaction) => transaction.status === 'Completed',
     )
 
+    const activeProposals = proposals.filter(
+      (transaction) => transaction.status !== 'Completed',
+    )
+
     const surplusByUnit = Object.entries(
       surplusForecasts.reduce((totals, forecast) => {
         const unit = forecast.unit || 'unspecified'
-        totals[unit] = (totals[unit] || 0) +
+        totals[unit] =
+          (totals[unit] || 0) +
           Number(forecast.surplusQuantity)
         return totals
       }, {}),
     )
 
-    const proposedByUnit = Object.entries(
-      proposals.reduce((totals, transaction) => {
+    const activeByUnit = Object.entries(
+      activeProposals.reduce((totals, transaction) => {
         const unit = transaction.unit || 'unspecified'
-        totals[unit] = (totals[unit] || 0) +
+        totals[unit] =
+          (totals[unit] || 0) +
+          Number(transaction.quantity)
+        return totals
+      }, {}),
+    )
+
+    const completedByUnit = Object.entries(
+      completedProposals.reduce((totals, transaction) => {
+        const unit = transaction.unit || 'unspecified'
+        totals[unit] =
+          (totals[unit] || 0) +
           Number(transaction.quantity)
         return totals
       }, {}),
@@ -77,8 +94,10 @@ function ImpactObservatory() {
       shortageForecasts,
       proposals,
       completedProposals,
+      activeProposals,
       surplusByUnit,
-      proposedByUnit,
+      activeByUnit,
+      completedByUnit,
       categoryCounts,
     }
   }, [materials, forecasts, transactions])
@@ -152,8 +171,9 @@ function ImpactObservatory() {
           <strong>Measured activity is not the same as verified impact</strong>
           <p>
             A forecast indicates a potential opportunity. A proposal
-            indicates an intended exchange. Neither proves that material
-            was physically reused or that environmental savings occurred.
+            indicates an intended exchange. Completion records a
+            user-confirmed application status; it does not independently
+            prove physical reuse or environmental savings.
           </p>
         </div>
         <span className="impact-verification-tag">
@@ -198,38 +218,82 @@ function ImpactObservatory() {
         <section className="impact-panel">
           <div className="impact-panel-heading">
             <div>
-              <span className="eyebrow">CIRCULAR EXCHANGE</span>
-              <h2>Proposed transfers</h2>
+              <span className="eyebrow">EXCHANGE PIPELINE</span>
+              <h2>Open / in-progress transfers</h2>
             </div>
             <ArrowLeftRight size={20} />
           </div>
 
-          {metrics.proposedByUnit.length === 0 ? (
+          {metrics.activeByUnit.length === 0 ? (
             <div className="impact-empty">
-              <p>No exchange proposals have been recorded.</p>
+              <p>No open or in-progress transfers remain.</p>
             </div>
           ) : (
             <div className="impact-unit-list">
-              {metrics.proposedByUnit.map(([unit, quantity]) => (
+              {metrics.activeByUnit.map(([unit, quantity]) => (
                 <div className="impact-unit-row" key={unit}>
                   <div>
                     <strong>{formatQuantity(quantity)} {unit}</strong>
-                    <span>Proposed transfer quantity</span>
+                    <span>Not yet completed</span>
                   </div>
-                  <span className="impact-unit-indicator">
-                    PROPOSED
-                  </span>
+                  <span className="impact-unit-indicator">IN PIPELINE</span>
                 </div>
               ))}
             </div>
           )}
 
           <p className="impact-panel-note">
-            Proposed quantities are not counted as completed or verified
-            material reuse.
+            Includes Proposed, Accepted and In Transit transactions.
+            Completed quantities are excluded.
           </p>
         </section>
       </div>
+
+      <section className="impact-panel impact-completed-panel">
+        <div className="impact-panel-heading">
+          <div>
+            <span className="eyebrow">TRANSACTION OUTCOMES</span>
+            <h2>Completed transfer quantities</h2>
+          </div>
+          <Truck size={20} />
+        </div>
+
+        <div className="impact-completed-summary">
+          <div>
+            <span>COMPLETED TRANSACTIONS</span>
+            <strong>{metrics.completedProposals.length}</strong>
+          </div>
+          <div>
+            <span>COMPLETED QUANTITY GROUPS</span>
+            <strong>{metrics.completedByUnit.length}</strong>
+          </div>
+        </div>
+
+        {metrics.completedByUnit.length === 0 ? (
+          <div className="impact-empty">
+            <p>No completed transfer quantities have been recorded yet.</p>
+          </div>
+        ) : (
+          <div className="impact-unit-list">
+            {metrics.completedByUnit.map(([unit, quantity]) => (
+              <div className="impact-unit-row" key={unit}>
+                <div>
+                  <strong>{formatQuantity(quantity)} {unit}</strong>
+                  <span>User-confirmed completed transfer quantity</span>
+                </div>
+                <span className="impact-unit-indicator impact-completed-indicator">
+                  COMPLETED
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="impact-panel-note">
+          These totals reflect transactions marked Completed in RE:MATTER.
+          They are not independently verified physical reuse quantities.
+        </p>
+      </section>
 
       <section className="impact-panel impact-category-panel">
         <div className="impact-panel-heading">

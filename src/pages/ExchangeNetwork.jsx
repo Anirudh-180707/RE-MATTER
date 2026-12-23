@@ -2,18 +2,52 @@ import { useMemo, useState } from 'react'
 import {
   ArrowLeftRight,
   CheckCircle2,
+  Clock3,
   Package,
   Plus,
   RefreshCw,
   Scale,
+  Truck,
 } from 'lucide-react'
 import useAppStore from '../store/appStore'
 import './ExchangeNetwork.css'
+
+const nextStatus = {
+  Proposed: 'Accepted',
+  Accepted: 'In Transit',
+  'In Transit': 'Completed',
+}
+
+const statusAction = {
+  Proposed: 'Accept proposal',
+  Accepted: 'Mark in transit',
+  'In Transit': 'Confirm delivery',
+}
+
+const statusIcon = {
+  Proposed: Clock3,
+  Accepted: CheckCircle2,
+  'In Transit': Truck,
+  Completed: Package,
+}
+
+function formatTimestamp(timestamp) {
+  if (!timestamp) return 'Timestamp unavailable'
+
+  const date = new Date(timestamp)
+
+  if (Number.isNaN(date.getTime())) return 'Timestamp unavailable'
+
+  return date.toLocaleString()
+}
 
 function ExchangeNetwork() {
   const forecasts = useAppStore((state) => state.forecasts)
   const transactions = useAppStore((state) => state.transactions)
   const addTransaction = useAppStore((state) => state.addTransaction)
+  const transitionTransaction = useAppStore(
+    (state) => state.transitionTransaction,
+  )
 
   const [savedMessage, setSavedMessage] = useState('')
 
@@ -102,10 +136,30 @@ function ExchangeNetwork() {
     )
   }
 
-  const proposalCount = transactions.filter(
+  const handleTransition = (transaction) => {
+    const targetStatus = nextStatus[transaction.status]
+
+    if (!targetStatus) return
+
+    if (
+      targetStatus === 'Completed' &&
+      !window.confirm(
+        'Confirm that this transfer has been delivered and received? This will mark the proposal as completed in RE:MATTER.',
+      )
+    ) {
+      return
+    }
+
+    const result = transitionTransaction(transaction.id, targetStatus)
+    setSavedMessage(result.message)
+  }
+
+  const proposals = transactions.filter(
     (transaction) =>
       transaction.type === 'material_exchange_proposal',
-  ).length
+  )
+
+  const proposalCount = proposals.length
 
   return (
     <div className="page-content exchange-page">
@@ -179,7 +233,7 @@ function ExchangeNetwork() {
         </div>
 
         {savedMessage && (
-          <p className="exchange-success">
+          <p className="exchange-success" role="status">
             <CheckCircle2 size={16} />
             {savedMessage}
           </p>
@@ -288,6 +342,9 @@ function ExchangeNetwork() {
           <div>
             <span className="eyebrow">TRANSACTION LEDGER</span>
             <h2>Exchange proposals</h2>
+            <p className="exchange-ledger-description">
+              Track each proposal from acceptance through delivery confirmation.
+            </p>
           </div>
         </div>
 
@@ -299,35 +356,113 @@ function ExchangeNetwork() {
           </div>
         ) : (
           <div className="exchange-proposal-list">
-            {transactions
-              .filter(
-                (transaction) =>
-                  transaction.type === 'material_exchange_proposal',
-              )
+            {proposals
               .slice()
               .reverse()
-              .map((transaction) => (
-                <article
-                  className="exchange-proposal-row"
-                  key={transaction.id}
-                >
-                  <div>
-                    <strong>{transaction.materialName}</strong>
-                    <span>
-                      {transaction.sourceLocation} →{' '}
-                      {transaction.destinationLocation}
-                    </span>
-                  </div>
-                  <strong>
-                    {transaction.quantity} {transaction.unit}
-                  </strong>
-                  <span className="exchange-proposal-status">
-                    {transaction.status}
-                  </span>
-                </article>
-              ))}
+              .map((transaction) => {
+                const currentStatus = transaction.status || 'Proposed'
+                const upcomingStatus = nextStatus[currentStatus]
+                const StatusIcon = statusIcon[currentStatus] || Clock3
+
+                const history =
+                  Array.isArray(transaction.history) &&
+                  transaction.history.length > 0
+                    ? transaction.history
+                    : [
+                        {
+                          status: currentStatus,
+                          action: 'Proposal recorded',
+                          timestamp: transaction.createdAt,
+                        },
+                      ]
+
+                return (
+                  <article
+                    className="exchange-proposal-row"
+                    key={transaction.id}
+                  >
+                    <div className="exchange-proposal-main">
+                      <div className="exchange-proposal-details">
+                        <strong>{transaction.materialName}</strong>
+                        <span>
+                          {transaction.sourceLocation} →{' '}
+                          {transaction.destinationLocation}
+                        </span>
+                        <span className="exchange-proposal-quantity">
+                          {transaction.quantity} {transaction.unit}
+                        </span>
+                      </div>
+
+                      <span
+                        className={`exchange-proposal-status status-${currentStatus
+                          .toLowerCase()
+                          .replace(/\s+/g, '-')}`}
+                      >
+                        <StatusIcon size={14} />
+                        {currentStatus}
+                      </span>
+                    </div>
+
+                    <div className="exchange-lifecycle-controls">
+                      {upcomingStatus && (
+                        <button
+                          className="primary-action exchange-lifecycle-button"
+                          type="button"
+                          onClick={() => handleTransition(transaction)}
+                        >
+                          {upcomingStatus === 'Accepted' && (
+                            <CheckCircle2 size={15} />
+                          )}
+                          {upcomingStatus === 'In Transit' && (
+                            <Truck size={15} />
+                          )}
+                          {upcomingStatus === 'Completed' && (
+                            <Package size={15} />
+                          )}
+                          {statusAction[currentStatus]}
+                        </button>
+                      )}
+
+                      {currentStatus === 'Completed' && (
+                        <span className="exchange-completed-label">
+                          <CheckCircle2 size={15} />
+                          Lifecycle completed
+                        </span>
+                      )}
+                    </div>
+
+                    <details className="exchange-history">
+                      <summary>
+                        <Clock3 size={15} />
+                        Transaction history ({history.length})
+                      </summary>
+
+                      <ol className="exchange-history-list">
+                        {history.map((entry, index) => (
+                          <li key={`${transaction.id}-history-${index}`}>
+                            <span className="exchange-history-marker" />
+                            <div>
+                              <strong>{entry.status}</strong>
+                              <span>{entry.action}</span>
+                              <time>
+                                {formatTimestamp(entry.timestamp)}
+                              </time>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  </article>
+                )
+              })}
           </div>
         )}
+
+        <p className="exchange-lifecycle-disclaimer">
+          Completion represents a user-confirmed status in this application.
+          It is not independent proof of physical delivery, material reuse,
+          or environmental impact.
+        </p>
       </section>
     </div>
   )
