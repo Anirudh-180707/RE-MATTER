@@ -1,4 +1,4 @@
-﻿@import "./styles/design-system.css";
+@import "./styles/design-system.css";
 @import "./styles/animations.css";
 
 .app-shell {
@@ -646,7 +646,8 @@
   gap: 15px;
 }
 
-.resource-header {
+.resource-header,
+.table-header {
   padding: 13px 12px;
   color: #64776a;
   background: rgba(183,255,201,.035);
@@ -673,9 +674,28 @@
   gap: 5px;
 }
 
+.resource-name > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
 .resource-name strong {
   color: #dcebe0;
   font-size: 11px;
+}
+
+.resource-symbol {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  color: #00e676;
+  background: rgba(0,230,118,.07);
+  border: 1px solid rgba(0,230,118,.13);
+  border-radius: 8px;
 }
 
 .resource-name small {

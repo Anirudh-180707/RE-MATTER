@@ -1,0 +1,43 @@
+export const initialMaterials = [
+  {
+    id: 'MAT-001',
+    name: 'Structural Steel',
+    category: 'Metal',
+    quantity: 12,
+    unit: 'tonnes',
+    condition: 'Reusable',
+    location: 'Coimbatore, Tamil Nadu',
+    availabilityDate: '2027-01-15',
+    source: 'Demo Construction Project',
+    estimatedValue: 720000,
+    status: 'Available',
+  },
+  {
+    id: 'MAT-002',
+    name: 'Concrete Blocks',
+    category: 'Concrete',
+    quantity: 850,
+    unit: 'units',
+    condition: 'Good',
+    location: 'Chennai, Tamil Nadu',
+    availabilityDate: '2027-01-20',
+    source: 'Demo Infrastructure Project',
+    estimatedValue: 42500,
+    status: 'Available',
+  },
+  {
+    id: 'MAT-003',
+    name: 'Timber Panels',
+    category: 'Timber',
+    quantity: 4,
+    unit: 'tonnes',
+    condition: 'Reusable',
+    location: 'Coimbatore, Tamil Nadu',
+    availabilityDate: '2027-01-18',
+    source: 'Demo Commercial Project',
+    estimatedValue: 96000,
+    status: 'Available',
+  },
+]
+
+export default initialMaterials
