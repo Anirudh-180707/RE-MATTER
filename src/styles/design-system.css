@@ -1,0 +1,35 @@
+:root {
+  /* Core environment */
+  --matter-void: #080D0A;
+  --matter-surface: #101A13;
+  --matter-forest: #14251A;
+
+  /* Living signals */
+  --matter-green: #00E676;
+  --matter-mint: #B7FFC9;
+  --matter-soft: #536B59;
+
+  /* Typography */
+  --matter-white: #EAF5ED;
+  --matter-muted: #829187;
+  --matter-dim: #536158;
+
+  /* Borders */
+  --matter-border: rgba(183, 255, 201, 0.12);
+  --matter-border-active: rgba(0, 230, 118, 0.45);
+
+  /* Typography families */
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+
+  /* Layout */
+  --radius-small: 8px;
+  --radius-medium: 14px;
+  --radius-large: 22px;
+
+  /* Motion */
+  --motion-fast: 160ms;
+  --motion-medium: 320ms;
+  --motion-slow: 650ms;
+}
