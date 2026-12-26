@@ -35,7 +35,7 @@ const useAppStore = create(
       updateMaterial: (id, updates) =>
         set((state) => ({
           materials: state.materials.map((material) =>
-            material.id === id
+            material.id === id && material.canEdit !== false
               ? { ...material, ...updates }
               : material,
           ),
@@ -44,7 +44,7 @@ const useAppStore = create(
       deleteMaterial: (id) =>
         set((state) => ({
           materials: state.materials.filter(
-            (material) => material.id !== id,
+            (material) => material.id !== id || material.canEdit === false,
           ),
         })),
 
@@ -63,7 +63,7 @@ const useAppStore = create(
       deleteForecast: (id) =>
         set((state) => ({
           forecasts: state.forecasts.filter(
-            (forecast) => forecast.id !== id,
+            (forecast) => forecast.id !== id || forecast.canEdit === false,
           ),
         })),
 
@@ -108,6 +108,11 @@ const useAppStore = create(
         set((state) => ({
           transactions: state.transactions.map((transaction) => {
             if (transaction.id !== id) {
+              return transaction
+            }
+
+            if (transaction.canManage === false || transaction.isLegacy) {
+              result = { success: false, message: 'This exchange is shared and read-only for this account.' }
               return transaction
             }
 

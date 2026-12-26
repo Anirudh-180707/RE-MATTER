@@ -22,3 +22,15 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local backups and temporary scripts
+backups/
+*.bak
+*.before-*.bak
+apply-material-permission-fix.ps1
+
+# Local environment and databases
+.env
+*.db
+*.sqlite
+*.sqlite3

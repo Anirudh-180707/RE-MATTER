@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Boxes,
   Plus,
@@ -113,6 +113,10 @@ function MaterialRegistry() {
   }
 
   function openEditForm(material) {
+    if (material?.canEdit !== true) {
+      setSelectedMaterial(material)
+      return
+    }
     setEditingId(material.id)
     setForm({
       name: material.name || '',
@@ -146,6 +150,17 @@ function MaterialRegistry() {
 
   function handleSubmit(event) {
     event.preventDefault()
+
+    if (editingId) {
+      const materialBeingEdited = safeMaterials.find(
+        (material) => material.id === editingId,
+      )
+
+      if (!materialBeingEdited || materialBeingEdited.canEdit !== true) {
+        setError('You do not have permission to edit this material.')
+        return
+      }
+    }
 
     const quantity = Number(form.quantity)
     const estimatedValue = Number(form.estimatedValue)
@@ -188,6 +203,11 @@ function MaterialRegistry() {
   }
 
   function handleDelete(material) {
+    if (material?.canEdit !== true) {
+      setSelectedMaterial(material)
+      return
+    }
+
     const confirmed = window.confirm(
       `Delete ${material.name} (${material.id})? This action cannot be undone.`,
     )
@@ -383,6 +403,7 @@ function MaterialRegistry() {
             <div className="detail-wide"><span>SOURCE / PROJECT</span><strong>{selectedMaterial.source || 'Not specified'}</strong></div>
           </div>
 
+          {selectedMaterial.canEdit === true && (
           <div className="registry-detail-actions">
             <button className="secondary-action" type="button" onClick={() => openEditForm(selectedMaterial)}>
               <Pencil size={15} /> EDIT MATERIAL
@@ -391,6 +412,7 @@ function MaterialRegistry() {
               <Trash2 size={15} /> DELETE
             </button>
           </div>
+          )}
         </section>
       )}
 
@@ -481,8 +503,12 @@ function MaterialRegistry() {
                   <span><span className={`registry-status-pill status-${(material.status || 'Available').toLowerCase().replace(/\s+/g, '-')}`}>{material.status || 'Available'}</span></span>
                   <div className="registry-row-actions">
                     <button type="button" onClick={() => setSelectedMaterial(material)} aria-label={`View ${material.name}`} title="View details"><Eye size={15} /></button>
-                    <button type="button" onClick={() => openEditForm(material)} aria-label={`Edit ${material.name}`} title="Edit material"><Pencil size={15} /></button>
-                    <button type="button" className="danger" onClick={() => handleDelete(material)} aria-label={`Delete ${material.name}`} title="Delete material"><Trash2 size={15} /></button>
+                    {material.canEdit === true && (
+                      <>
+                        <button type="button" onClick={() => openEditForm(material)} aria-label={`Edit ${material.name}`} title="Edit material"><Pencil size={15} /></button>
+                        <button type="button" className="danger" onClick={() => handleDelete(material)} aria-label={`Delete ${material.name}`} title="Delete material"><Trash2 size={15} /></button>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}
@@ -491,7 +517,7 @@ function MaterialRegistry() {
         )}
 
         <div className="registry-footer">
-          <span><Package size={14} /> Data stored locally in this browser</span>
+          <span><Package size={14} /> Authenticated marketplace / backend sync</span>
           <span>EXCHANGE READY = AVAILABLE + REUSABLE / GOOD CONDITION</span>
         </div>
       </section>
